@@ -1,42 +1,80 @@
-![apoto-ai-poll by apoto lab](assets/banner.webp)
+![APOTO AI Poll · apoto lab](assets/banner.webp)
 
-# APOTO AI Poll · Browser demo
+# APOTO AI Poll
 
-**Review AI proposals, find disagreements and turn votes into a brief for your next conversation.**
+**Turn an AI shortlist into a team decision.** Paste a Markdown table, rate each idea and give your assistant a report that preserves disagreements, comments and unanswered questions.
 
-[На русском](README.ru.md) · [Open the HTML source](docs/index.html) · [MIT](LICENSE)
+[![Check](https://github.com/apoto-dev/apoto-ai-poll/actions/workflows/check.yml/badge.svg)](https://github.com/apoto-dev/apoto-ai-poll/actions/workflows/check.yml) [![MIT](https://img.shields.io/badge/license-MIT-35d99c?style=flat-square&labelColor=18211e)](LICENSE) [![Node](https://img.shields.io/badge/Node.js-22.12%2B-35d99c?style=flat-square&labelColor=18211e)](package.json)
 
-## Try a release review
+**[Download the offline demo](https://github.com/apoto-dev/apoto-ai-poll/raw/refs/heads/main/docs/index.html)** · [Русский](README.ru.md) · [Deploy for a team](guides/DEPLOY.md) · [Agent skill](skills/ai-poll/SKILL.md)
 
-Open `docs/index.html` in a browser. Everything runs in one file, including the icons and fonts. Use **EN** to switch from Russian to English.
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="assets/review.webp">
+  <img src="assets/review.gif" alt="Rating editor proposals, opening the team results and preparing a JSON brief for an assistant">
+</picture>
 
-1. Choose a rating for any proposal. Select it again to clear it. Comments work with or without a rating.
-2. Open **Results** and compare the strongest proposals with the ones that split the team. Alex, Sam and Jo are fictional participants in the sample.
-3. Choose **Prepare for AI** to preview a prompt containing the votes and comments. Review it before copying it to your assistant. **Download report** offers Markdown and JSON.
+## Try a decision in one minute
 
-## Bring your own ideas
+1. Save [index.html](docs/index.html) and open it in your browser. The demo has six proposals and three fictional reviewers.
+2. Rate **Local models**. Choose **Drop** to see how an objection changes the verdict even when the average stays positive.
+3. Open **Results** and expand the votes. Leave a comment without rating an idea, or click a selected rating again to remove it.
+4. Choose **Prepare for AI** to preview a prompt with the results, or download a Markdown or JSON report.
 
-Use **+ → Copy prompt** in a conversation that already has the project context. Paste the resulting Markdown back into the app. Each custom poll starts without sample votes.
+The app makes no model calls. You choose the assistant, review the data and decide what to share. No model key or browser extension is needed.
+
+## Choose a mode
+
+| | Standalone / GitHub Pages | Cloudflare Worker |
+|---|---|---|
+| Best for | A personal review or portfolio demo | A small team reviewing the same proposals |
+| Source | Paste Markdown into **New poll** | One `poll/*.md` file per decision |
+| Responses | Browser local storage | Commits in your data repository |
+| Access | No setup | Personal invitations, one per alias |
+| Setup | [One HTML file](guides/OFFLINE.md) | [Wrangler and GitHub](guides/DEPLOY.md) |
+
+The static demo keeps answers on each device. In team mode, invited participants can see each other's saved ratings and comments. Keep real ballots in a **separate private repository**.
+
+## Bring your own proposals
+
+Ask your assistant to use the [creation prompt](prompts/create-poll.md). The smallest useful ballot looks like this.
 
 ```md
-# Editor roadmap
+# Next release
 
 | ID | Idea | Description |
 |---|---|---|
-| diff | Summarize changes | Explain changes before merging a branch. |
-| local | Local models | Keep code on the developer's machine. |
+| local | Local inference | Keep code on the machine at the cost of higher memory use. |
+| diff | Branch summaries | Flag risky edits before review, with a second pass for accuracy. |
 ```
 
-Use unique IDs with 1–48 Latin letters, digits, hyphens or underscores, starting with a letter or digit. IDs are case insensitive. Escape a vertical bar as `\|`. The parser accepts English and Russian column names, up to 100 ideas and 100,000 characters.
+**Strong** +2 · **Keep** +1 · **Maybe** 0 · **Drop** −2. A positive rating alongside a Drop flags a split. Unrated comments remain visible without affecting the average.
 
-**Scoring** uses the mean of Strong (+2), Keep (+1), Maybe (0) and Drop (−2). A positive rating alongside a Drop flags a split even if the average is positive. Blank ratings do not affect the mean.
+Use the [analysis prompt](prompts/analyze-results.md) to identify open questions. Once the owner chooses the accepted IDs, use the [backlog prompt](prompts/generate-backlog.md) to draft acceptance criteria.
 
-## Storage and publishing
+## Run the team edition
 
-The demo stores the sample responses and one custom poll in browser local storage where available. Replacing a custom poll or returning from it to the demo removes that custom poll and its answers after confirmation. Export first. Clearing browser data also clears responses. Avoid sensitive data on shared devices and shared website origins.
+Use Node.js 24 and a private data repository containing a copy of [poll/editor.md](poll/editor.md). See the [deployment guide](guides/DEPLOY.md) for permissions and invitation handling.
 
-The app does not contact a model, use a GitHub token or collect votes from other devices. Team-wide voting requires a separate backend.
+```sh
+npm ci
+npm run setup
+npx wrangler login
+npm run deploy
+```
 
-To publish the static example, put the contents of `docs/` in the repository's `docs/` folder, including `.nojekyll`. In **Settings → Pages → Deploy from a branch**, select **main** and **/docs**. Only publish demo content. The site needs no custom workflow or build command. [GitHub Pages publishing guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+The Worker lists polls from GitHub on demand. A save sends only edited rows. The Worker resolves the voter from the session, reads the latest file and commits against its blob SHA. After a conflict it rereads the file, merges unrelated changes and rejects stale edits to the same answer. Adding a new poll needs no redeployment.
 
-Code under [MIT](LICENSE). Embedded Inter subsets under the [SIL Open Font License](assets/Inter-OFL.txt).
+## Develop and verify
+
+```sh
+npm ci
+npm run build
+npm run check
+npm run dry-run
+```
+
+Both modes share [the interface](web/) and [the parser and scoring code](src/core.js). The build embeds scripts, fonts and the icon into a standalone HTML file. The Worker build uses the same sources with an authenticated API. CI runs without production credentials.
+
+[Data format and CLI](guides/FORMAT.md) · [AI workflow](guides/AI_GUIDE.md) · [Contributor notes](AGENTS.md) · [Changelog](CHANGELOG.md)
+
+[MIT](LICENSE) · apoto lab · Embedded Inter subsets under the [SIL Open Font License](assets/Inter-OFL.txt).
