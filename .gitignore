@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+.worker-assets/
+.dev.vars*
+.env*
+*.local
+private/
+reports/
+*.log
+.DS_Store
